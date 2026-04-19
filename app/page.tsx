@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 
 export default function Home() {
   const [newTodo, setNewTodo] = useState('');
-  const [todos, setTodos] = useState([]);
+  const [todos, setTodos] = useState<Todo[]>([]);
 
   useEffect(() => {
     fetchTodos();
@@ -13,7 +13,7 @@ export default function Home() {
   const fetchTodos = async () => {
     try {
       const res = await fetch('/api/todos');
-      const data = await res.json();
+      const data: Todo[] = await res.json();
       setTodos(data);
     } catch (error) {
       console.error('Failed to fetch todos:', error);
@@ -35,7 +35,7 @@ export default function Home() {
     }
   };
 
-  const handleDeleteTodo = async (id:any) => {
+  const handleDeleteTodo = async (id: Todo['id']) => {
     try {
       await fetch(`/api/todos/${id}`, {
         method: 'DELETE',
@@ -68,7 +68,7 @@ export default function Home() {
           </button>
         </div>
         <ul>
-          {todos.map((todo:Todo) => (
+          {todos.map((todo) => (
             <li
               key={todo.id}
               className="flex justify-between items-center bg-white bg-opacity-90 p-4 mb-4 rounded-lg shadow-lg"
