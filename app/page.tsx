@@ -1,9 +1,12 @@
 "use client"
 import { Todo } from '@prisma/client';
 import { useState, useEffect } from 'react';
+import { apiGet, apiPost, apiDelete } from '@/lib/api';
+import { CreateTodoBody } from '@/lib/types';
 
 export default function Home() {
   const [newTodo, setNewTodo] = useState('');
+  const [newDueDate, setNewDueDate] = useState('');
   const [todos, setTodos] = useState<Todo[]>([]);
 
   useEffect(() => {
@@ -12,8 +15,12 @@ export default function Home() {
 
   const fetchTodos = async () => {
     try {
-      const res = await fetch('/api/todos');
-      const data: Todo[] = await res.json();
+      const raw = await apiGet<Todo[]>('/api/todos');
+      const data: Todo[] = raw.map((t) => ({
+        ...t,
+        dueDate: t.dueDate ? new Date(t.dueDate) : null,
+        createdAt: new Date(t.createdAt),
+      }));
       setTodos(data);
     } catch (error) {
       console.error('Failed to fetch todos:', error);
@@ -22,13 +29,14 @@ export default function Home() {
 
   const handleAddTodo = async () => {
     if (!newTodo.trim()) return;
+    const body: CreateTodoBody = {
+      title: newTodo,
+      dueDate: newDueDate || null,
+    };
     try {
-      await fetch('/api/todos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newTodo }),
-      });
+      await apiPost<CreateTodoBody, Todo>('/api/todos', body);
       setNewTodo('');
+      setNewDueDate('');
       fetchTodos();
     } catch (error) {
       console.error('Failed to add todo:', error);
@@ -37,9 +45,7 @@ export default function Home() {
 
   const handleDeleteTodo = async (id: Todo['id']) => {
     try {
-      await fetch(`/api/todos/${id}`, {
-        method: 'DELETE',
-      });
+      await apiDelete(`/api/todos/${id}`);
       fetchTodos();
     } catch (error) {
       console.error('Failed to delete todo:', error);
@@ -59,7 +65,12 @@ export default function Home() {
             onChange={(e) => setNewTodo(e.target.value)}
           
           />
-          <input type="date" />
+          <input
+            type="date"
+            className="p-3 bg-white text-gray-700 focus:outline-none"
+            value={newDueDate}
+            onChange={(e) => setNewDueDate(e.target.value)}
+          />
           <button
             onClick={handleAddTodo}
             className="bg-white text-indigo-600 p-3 rounded-r-full hover:bg-gray-100 transition duration-300"
@@ -73,7 +84,20 @@ export default function Home() {
               key={todo.id}
               className="flex justify-between items-center bg-white bg-opacity-90 p-4 mb-4 rounded-lg shadow-lg"
             >
-              <span className="text-gray-800">{todo.title}</span>
+              <div className="flex flex-col">
+                <span className="text-gray-800">{todo.title}</span>
+                {todo.dueDate && (
+                  <span
+                    className={
+                      todo.dueDate < new Date()
+                        ? 'text-sm text-red-600'
+                        : 'text-sm text-gray-500'
+                    }
+                  >
+                    Due {todo.dueDate.toLocaleDateString()}
+                  </span>
+                )}
+              </div>
               <button
                 onClick={() => handleDeleteTodo(todo.id)}
                 className="text-red-500 hover:text-red-700 transition duration-300"

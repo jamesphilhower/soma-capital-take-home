@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { Prisma, Todo } from '@prisma/client';
+import { Todo } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { CreateTodoBody } from '@/lib/types';
 
 export async function GET(): Promise<NextResponse<Todo[] | { error: string }>> {
   try {
@@ -17,13 +18,27 @@ export async function GET(): Promise<NextResponse<Todo[] | { error: string }>> {
 
 export async function POST(request: Request): Promise<NextResponse<Todo | { error: string }>> {
   try {
-    const body = (await request.json()) as Prisma.TodoCreateInput;
+    const body = (await request.json()) as CreateTodoBody;
+    const allowedKeys = { title: true, dueDate: true } satisfies Record<keyof CreateTodoBody, true>;
+    const extras = Object.keys(body).filter((k) => !(k in allowedKeys));
+    if (extras.length > 0) {
+      return NextResponse.json({ error: `Unexpected fields: ${extras.join(', ')}` }, { status: 400 });
+    }
     if (!body.title || body.title.trim() === '') {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
-    const todo = await prisma.todo.create({ data: body });
+    if (body.dueDate !== null && isNaN(Date.parse(body.dueDate))) {
+      return NextResponse.json({ error: 'Invalid due date' }, { status: 400 });
+    }
+    const todo = await prisma.todo.create({
+      data: {
+        title: body.title,
+        dueDate: body.dueDate ? new Date(body.dueDate) : null,
+      },
+    });
     return NextResponse.json(todo, { status: 201 });
   } catch (error) {
+    console.log(`Error creating Todo: ${error}`)
     return NextResponse.json({ error: 'Error creating todo' }, { status: 500 });
   }
 }
