@@ -11,7 +11,7 @@
   },
   "overrides": [
     {
-      "files": ["lib/api.ts"],
+      "files": ["lib/api.ts", "lib/pexels.ts"],
       "rules": { "no-restricted-globals": "off" }
     }
   ]

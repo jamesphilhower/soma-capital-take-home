@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Todo } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { CreateTodoBody } from '@/lib/types';
+import { searchPexelsImage } from '@/lib/pexels';
 
 export async function GET(): Promise<NextResponse<Todo[] | { error: string }>> {
   try {
@@ -30,10 +31,12 @@ export async function POST(request: Request): Promise<NextResponse<Todo | { erro
     if (body.dueDate !== null && isNaN(Date.parse(body.dueDate))) {
       return NextResponse.json({ error: 'Invalid due date' }, { status: 400 });
     }
+    const imageUrl = await searchPexelsImage(body.title);
     const todo = await prisma.todo.create({
       data: {
         title: body.title,
         dueDate: body.dueDate ? new Date(body.dueDate) : null,
+        imageUrl,
       },
     });
     return NextResponse.json(todo, { status: 201 });
