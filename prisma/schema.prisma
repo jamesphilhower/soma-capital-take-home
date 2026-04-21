@@ -8,9 +8,13 @@ datasource db {
 }
 
 model Todo {
-  id        Int      @id @default(autoincrement())
-  title     String
-  dueDate   DateTime?
-  imageUrl  String
-  createdAt DateTime  @default(now())
+  id             Int       @id @default(autoincrement())
+  title          String
+  dueDate        DateTime?
+  notBeforeDate  DateTime?
+  imageUrl       String
+  createdAt      DateTime  @default(now())
+
+  dependencies   Todo[]    @relation("TodoDependencies")
+  dependents     Todo[]    @relation("TodoDependencies")
 }
