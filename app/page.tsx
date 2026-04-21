@@ -7,6 +7,8 @@ import { CreateTodoBody, TodoWithDeps } from '@/lib/types';
 import { computeEarliestStart, computeCriticalPath } from '@/lib/analyze';
 import { DependencyGraph } from './DependencyGraph';
 
+const fmt = (d: Date) => d.toLocaleDateString(undefined, { timeZone: 'UTC' });
+
 function TodoImage({ src, alt, pending }: { src: string; alt: string; pending: boolean }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const showLoading = pending || (src && status === 'loading');
@@ -59,6 +61,25 @@ export default function Home() {
 
   const handleAddTodo = async () => {
     if (!newTodo.trim()) return;
+    if (newDueDate) {
+      const earliestStarts = computeEarliestStart(todos);
+      let earliest: Date | null = newNotBeforeDate ? new Date(newNotBeforeDate) : null;
+      for (const id of newDependencyIds) {
+        const dep = todos.find((t) => t.id === id);
+        if (!dep) continue;
+        for (const candidate of [dep.dueDate, earliestStarts.get(id) ?? null]) {
+          if (!candidate) continue;
+          if (!earliest || candidate > earliest) earliest = candidate;
+        }
+      }
+      const due = new Date(newDueDate);
+      if (earliest && due < earliest) {
+        const ok = window.confirm(
+          `Due date (${fmt(due)}) is before the earliest possible start (${fmt(earliest)}). Submit anyway?`,
+        );
+        if (!ok) return;
+      }
+    }
     const body: CreateTodoBody = {
       title: newTodo,
       dueDate: newDueDate || null,
@@ -198,12 +219,12 @@ export default function Home() {
                         : 'text-sm text-gray-500'
                     }
                   >
-                    Due {todo.dueDate.toLocaleDateString()}
+                    Due {fmt(todo.dueDate)}
                   </span>
                 )}
                 {es && (
                   <span className="text-xs text-gray-500">
-                    Earliest start {es.toLocaleDateString()}
+                    Earliest start {fmt(es)}
                   </span>
                 )}
               </div>

@@ -46,6 +46,28 @@ Implement a task dependency system that allows tasks to depend on other tasks. T
 4. Calculate the earliest possible start date for each task based on its dependencies
 5. Visualize the dependency graph
 
+## Solution
+
+[Walkthrough recording (Loom)](https://www.loom.com/share/858141abfb8849e1983ddadbc7fa3f27)
+
+I knew the task would be iterative because there were three parts, each building on the last. Therefore the foundation needed to make every later step easier. The existing types were loose enough that adding a field required manually finding every call site that referenced it. Before any feature work, I put three things in place:
+
+- Tied the API and client to Prisma's generated types as the single source of truth
+- Added a `JsonShape<T>` helper for the JSON wire format (Date becomes string)
+- Banned raw `fetch` outside `lib/api.ts` at the lint level
+
+From then on, `tsc` and the linter found all the update locations for me. Because the stylebook lives in the repo next to the code, there is no drift between what a doc says and what is actually enforced. A new teammate, human or AI, can be onboarded without a handoff meeting.
+
+The same approach shaped how I added schema fields. When `notBeforeDate` went in, I made it required first, with no migration, just a `prisma generate`. The compiler then listed the four call sites I needed to update. Once I had updated each one, I changed the field to optional.
+
+The other half of the workflow was the AI. Each time a preference came up, we captured it as a persistent rule the AI would carry into the next session:
+
+- Keep edits minimal
+- Coerce once at the fetch boundary
+- Push back when you disagree
+
+The compiler and linter narrow what the AI has to check. The rules record preferences the AI would otherwise have to relearn. Each feature took less effort than the one before.
+
 ## Submission:
 
 1. Add a new "Solution" section to this README with a description and screenshot or recording of your solution. 

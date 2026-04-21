@@ -30,8 +30,7 @@ export function computeEarliestStart(todos: TodoWithDeps[]): Map<number, Date | 
 }
 
 /**
- * Trace back from a target todo through the binding-dep at each step.
- * Returns the set of todo ids on the critical path ending at targetId.
+ * All transitive dependencies of targetId, including targetId itself.
  */
 export function computeCriticalPath(
   todos: TodoWithDeps[],
@@ -44,17 +43,7 @@ export function computeCriticalPath(
     path.add(id);
     const t = byId.get(id);
     if (!t) return;
-    let constrainingDep: number | null = null;
-    let constrainingDate: Date | null = t.notBeforeDate ?? null;
-    for (const dep of t.dependencies) {
-      const d = byId.get(dep.id);
-      if (!d || !d.dueDate) continue;
-      if (!constrainingDate || d.dueDate > constrainingDate) {
-        constrainingDate = d.dueDate;
-        constrainingDep = dep.id;
-      }
-    }
-    if (constrainingDep !== null) trace(constrainingDep);
+    for (const dep of t.dependencies) trace(dep.id);
   };
   trace(targetId);
   return path;
